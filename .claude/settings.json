@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mvn verify:*)",
+      "Bash(mvn -B verify:*)",
+      "Bash(mvn test:*)",
+      "Bash(mvn -B test:*)",
+      "Bash(mvn compile:*)",
+      "Bash(mvn clean:*)",
+      "Bash(mvn package:*)",
+      "Bash(mvn checkstyle:check:*)",
+      "Bash(mvn dependency:tree:*)"
+    ],
+    "deny": [
+      "Bash(mvn deploy:*)",
+      "Bash(mvn -B deploy:*)",
+      "Bash(mvn release:*)",
+      "Bash(mvn -B release:*)",
+      "Bash(mvn * deploy*)",
+      "Bash(mvn * release:*)"
+    ]
+  }
+}
