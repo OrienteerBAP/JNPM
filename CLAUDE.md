@@ -1,114 +1,72 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+JNPM is a Java implementation of the NPM client: query the registry, download tarballs, traverse
+dependencies and install packages from Java, a CLI, a Maven plugin or a CDN servlet.
+It is a published library (Maven Central, `org.orienteer.jnpm`). Public API changes reach users.
 
-## Project Overview
+## The loop
 
-JNPM is a Java implementation of Node Package Manager (NPM) that allows native Java applications to query, retrieve, and manage JavaScript packages. The project consists of two main modules:
-
-- **jnpm**: Core library providing synchronous and RxJava APIs for NPM operations
-- **maven**: Maven plugin for integrating NPM packages into Java build processes
-
-## Build Commands
-
-### Maven Commands
 ```bash
-# Build entire project
-mvn clean compile
-
-# Run tests
-mvn test
-
-# Package JARs (includes uber JAR for CLI)
-mvn package
-
-# Install to local repository
-mvn install
-
-# Run checkstyle validation
-mvn checkstyle:check
-
-# Start test server (jnpm module only)
-cd jnpm && mvn jetty:run
+mvn -B verify                    # the one check: compile, tests, checkstyle, javadoc. ~10 s, no network
+mvn test -pl jnpm -Dtest=CDNTest # one test class
+mvn -B verify -Plive-tests       # same tests + 3 live-only ones against real registry.npmjs.org
 ```
 
-### CLI Usage
-```bash
-# After building, run CLI (from jnpm/target/)
-java -jar jnpm-uber.jar --help
+A change is done when `mvn -B verify` is green. Run `-Plive-tests` as well when the change touches
+registry calls, deserialization (`dm/`), download or traversal.
 
-# Download packages
-java -jar jnpm-uber.jar download vue@2.6.11
+## Rules
 
-# Extract packages
-java -jar jnpm-uber.jar extract -o /path/to/output vue@2.6.11
-```
+- **Java 8 source level.** No `var`, no `List.of`, no records, no text blocks. CI builds on JDK 8.
+- **Checkstyle fails the build** at `verify` (`check_style.xml`, main code only):
+  - every public type needs a Javadoc comment
+  - every new package needs a `package-info.java`
+  - lines up to 200 characters, no `main` outside `cli/JNPM`
+- **Tabs for indentation**, as in the existing code.
+- **Never deploy or release.** `mvn deploy` and `mvn release:*` publish to Maven Central and are
+  denied in `.claude/settings.json`. A push to `master` deploys a snapshot from CI.
+- **No new dependency without asking.** `jnpm` ships as a library and as an uber JAR.
+- Versions of dependencies live in `dependencyManagement` of the parent `pom.xml`.
+- Servlet API, Wicket and Lombok are `provided`: code in `cdn/` must not leak into the core path.
 
-## Architecture Overview
+## Tests
 
-### Core Components
+- Every test class configures the service through `TestRegistry` (`TestRegistry.configure()` or
+  `TestRegistry.settings()`). Never call `JNPMSettings.builder()` directly in a test: it would
+  point at the real registry and at `~/.jnpm`.
+- **Default mode is replay**: a local MockWebServer serves fixtures from
+  `jnpm/src/test/resources/registry` (and `maven/src/test/resources/registry`).
+- A package without a fixture answers 404, which JNPM treats as "package not found" (`null` or an
+  empty `Maybe`). Look for `TestRegistry: 404 for ...` in the test output before suspecting the code.
+- **New package in a test**: add it to `jnpm/src/test/record-fixtures.sh`, run the script, commit
+  the fixtures. Keep them small: trim versions, repack tarballs.
+- **Live-only tests** start with `TestRegistry.assumeLive()` and are skipped in replay mode. Use it
+  only when a test needs hundreds of packages.
+- `JNPMService` is a JVM-wide singleton and can be configured once. Surefire runs 3 forks, so each
+  test class may get its own JVM or share one: do not rely on either.
+- Test homes: `target/.jnpm` (replay) and `target/.jnpm-live` (live). Tarballs are cached there
+  between runs: use `mvn clean` when a result looks stale.
+- `TestRegistry` exists twice (once per module) on purpose: test code is not shared between modules.
 
-**JNPMService** (`jnpm/src/main/java/org/orienteer/jnpm/JNPMService.java`):
-- Main entry point for all JNPM operations
-- Singleton pattern with configuration via `JNPMSettings`
-- Provides both synchronous API and access to RxJava-based `RxJNPMService`
-- Uses Retrofit2 + OkHttp for NPM registry communication
+## Map
 
-**RxJNPMService** (`jnpm/src/main/java/org/orienteer/jnpm/RxJNPMService.java`):
-- Reactive API using RxJava2 for asynchronous operations
-- Handles package info retrieval, searching, and dependency traversal
+| Where | What |
+|---|---|
+| `jnpm/.../JNPMService.java` | Entry point, singleton, synchronous API. `JNPMSettings` holds configuration |
+| `jnpm/.../RxJNPMService.java` | Retrofit interface plus RxJava2 default methods: version matching, `traverse` |
+| `jnpm/.../JNPMCallAdapter.java` | Turns HTTP 404 and 405 into an empty `Maybe` |
+| `jnpm/.../dm/` | Jackson models of registry documents: `PackageInfo`, `VersionInfo`, search |
+| `jnpm/.../traversal/` | `TraversalTree`, `TraversalContext`, `ITraversalRule` (prod, dev, optional, peer) |
+| `jnpm/.../InstallationStrategy.java` | 7 layouts: `FLAT`, `NPM`, `SIMPLE`, `SIMPLE_VERSIONED`, `WEBJARS`, `ONE_DUMP`, `DIST` |
+| `jnpm/.../JNPMUtils.java` | Tarball reading and extraction, MIME types, version predicates |
+| `jnpm/.../cdn/` | `CDNServlet`, `CDNWicketResource`, `CDNRequest` (URL parsing, redirects) |
+| `jnpm/.../cli/` | Picocli commands `download` and `extract`; `java -jar jnpm/target/jnpm-uber.jar --help` |
+| `maven/.../JNPMMojo.java` | Maven plugin, goal `jnpm:install` |
 
-**Traversal System** (`jnpm/src/main/java/org/orienteer/jnpm/traversal/`):
-- `TraversalTree`: Represents package dependency trees
-- `ITraversalRule`: Defines which dependencies to include (dev, prod, optional, peer)
-- `TraverseDirection`: Controls traversal order (WIDER vs DEEPER)
+Paths above are under `src/main/java/org/orienteer/`. User-facing documentation is `README.md`:
+update it when the API, CLI options, plugin parameters or strategies change.
 
-**Installation Strategies** (`jnpm/src/main/java/org/orienteer/jnpm/InstallationStrategy.java`):
-- `NPM`: Standard NPM-style node_modules structure
-- `WEBJARS`: WebJars-compatible layout
-- `FLAT`, `SIMPLE`, `DIST`: Alternative extraction patterns
+## Release (human only)
 
-**CDN Components** (`jnpm/src/main/java/org/orienteer/jnpm/cdn/`):
-- `CDNServlet`: Servlet for serving NPM packages as CDN
-- `CDNWicketResource`: Apache Wicket integration for CDN functionality
-
-**Maven Plugin** (`maven/src/main/java/org/orienteer/maven/jnpm/JNPMMojo.java`):
-- Goal: `jnpm:install`
-- Downloads and extracts NPM packages during Maven build
-- Attaches resources to build classpath automatically
-
-### Data Models (`jnpm/src/main/java/org/orienteer/jnpm/dm/`)
-- `PackageInfo`: NPM package metadata
-- `VersionInfo`: Specific version information and dependencies
-- `RegistryInfo`: NPM registry information
-- `SearchResults`: Package search results
-
-## Key Dependencies
-
-- **Retrofit2 + OkHttp3**: HTTP client for NPM registry API
-- **Jackson**: JSON parsing for NPM API responses
-- **RxJava2**: Reactive programming for async operations
-- **Apache Commons Compress**: Tarball extraction
-- **Picocli**: CLI argument parsing
-- **Lombok**: Code generation for data classes
-
-## Testing
-
-The project uses JUnit 4 with Mockito for testing. Test files are located in:
-- `jnpm/src/test/java/`
-- `maven/src/test/java/`
-
-Run specific test classes:
-```bash
-mvn test -Dtest=JNPMTest
-mvn test -Dtest=JNPMMojoTest
-```
-
-## Development Notes
-
-- Java 8+ required (configured in parent POM)
-- Uses Checkstyle for code style validation (`check_style.xml`)
-- Maven 3.6.0+ required for building
-- Project follows standard Maven directory structure
-- Uber JAR created via maven-shade-plugin enables CLI usage
-- Jetty plugin configured for testing web components
+`mvn release:prepare release:perform` tags `v<version>` and deploys through the `release` profile.
+The release plugin passes `-Plive-tests`, so a release cannot be built without the live tests.
