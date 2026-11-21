@@ -1,6 +1,7 @@
 package org.orienteer.maven.jnpm;
 
 import java.io.File;
+import java.nio.file.Paths;
 
 import org.apache.maven.plugin.testing.MojoRule;
 import org.apache.maven.plugin.testing.resources.TestResources;
@@ -8,6 +9,7 @@ import org.apache.maven.project.MavenProject;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.orienteer.jnpm.JNPMService;
 
 import static org.junit.Assert.*;
 
@@ -45,6 +47,11 @@ public class JNPMMojoTest {
     public void testPluginExecution()
         throws Exception
     {
+		//Keep the JNPM home inside of the build directory: tests should not touch ~/.jnpm
+		if(!JNPMService.isConfigured())
+			JNPMService.configure(mojo.prepareSettingsBuilder()
+										.homeDirectory(Paths.get("target", ".jnpm"))
+										.build());
 		mojo.execute();
 		assertTrue(new File(testProjectTargetDirectory, "nondefault/META-INF/resources/webjars/a").exists());
 		assertTrue(new File(testProjectTargetDirectory, "nondefault/META-INF/resources/webjars/b").exists());

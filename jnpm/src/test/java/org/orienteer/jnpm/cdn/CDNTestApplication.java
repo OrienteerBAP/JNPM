@@ -1,5 +1,7 @@
 package org.orienteer.jnpm.cdn;
 
+import java.nio.file.Paths;
+
 import org.apache.wicket.Page;
 import org.apache.wicket.protocol.http.WebApplication;
 import org.orienteer.jnpm.JNPMService;
@@ -15,14 +17,19 @@ public class CDNTestApplication extends WebApplication {
 	@Override
 	protected void init() {
 		super.init();
-		CDNWicketResource.mount(this, "/wicketcdn", null);
+		//Keep the JNPM home inside of the build directory: tests should not touch ~/.jnpm
+		JNPMSettings settings = JNPMSettings.builder()
+									.homeDirectory(Paths.get("target", ".jnpm"))
+									.logger(CDNWicketResource.LOGGER)
+									.build();
+		CDNWicketResource.mount(this, "/wicketcdn", settings);
 		mountPage("/servletPage", CDNTestServletPage.class);
 		mountPage("/wicketPage", CDNTestWicketPage.class);
 		getMarkupSettings().setStripWicketTags(true);
 		//Service initiazation is part of CDNWicketResource, so this is not needed for Wicket
 		//But if Servlet is being used - JNPMService should be configured somewhere
 		if(!JNPMService.isConfigured()) 
-			JNPMService.configure(JNPMSettings.builder().logger(CDNWicketResource.LOGGER).build());
+			JNPMService.configure(settings);
 	}
 
 }
