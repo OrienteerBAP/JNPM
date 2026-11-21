@@ -58,10 +58,7 @@ public class JNPMTest
 	
 	private static final Random RANDOM = new Random(); 
 	static {
-		if(!JNPMService.isConfigured())
-			JNPMService.configure(JNPMSettings.builder()
-						.homeDirectory(Paths.get("target", ".jnpm"))
- 						.build());
+		TestRegistry.configure();
 	}
 	
     @Test
@@ -139,6 +136,7 @@ public class JNPMTest
     
     @Test
     public void downloadWithDevDependencies() throws IOException {
+    	TestRegistry.assumeLive();
     	VersionInfo versionInfo = JNPMService.instance().getVersionInfo("vue", "2.6.11");
     	assertNotNull(versionInfo);
     	File localFile = versionInfo.getLocalTarball();
@@ -232,6 +230,7 @@ public class JNPMTest
     
     @Test
     public void traversal() throws IOException {
+    	TestRegistry.assumeLive();
     	
     	Observable<TraversalTree> traversal = JNPMService.instance().getRxService()
 									    		.traverse(TraverseDirection.WIDER,
@@ -315,6 +314,7 @@ public class JNPMTest
     
     @Test
     public void readmeExamplesTest() throws Exception {
+    	TestRegistry.assumeLive();
     	//Print NPM Registry Information
     	System.out.println(JNPMService.instance().getRegistryInfo());
     	//Retrieve and print VUE package latest version

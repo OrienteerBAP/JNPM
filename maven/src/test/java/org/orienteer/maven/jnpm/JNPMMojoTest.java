@@ -47,10 +47,11 @@ public class JNPMMojoTest {
     public void testPluginExecution()
         throws Exception
     {
-		//Keep the JNPM home inside of the build directory: tests should not touch ~/.jnpm
+		//Registry and home directory for tests: no network by default, nothing goes to ~/.jnpm
 		if(!JNPMService.isConfigured())
 			JNPMService.configure(mojo.prepareSettingsBuilder()
-										.homeDirectory(Paths.get("target", ".jnpm"))
+										.registryUrl(TestRegistry.url())
+										.homeDirectory(Paths.get("target", TestRegistry.LIVE?".jnpm-live":".jnpm"))
 										.build());
 		mojo.execute();
 		assertTrue(new File(testProjectTargetDirectory, "nondefault/META-INF/resources/webjars/a").exists());

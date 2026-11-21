@@ -6,7 +6,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
-import java.nio.file.Paths;
 
 import static org.mockito.AdditionalAnswers.*;
 import static org.junit.Assert.assertEquals;
@@ -19,16 +18,13 @@ import javax.servlet.http.HttpServletResponse;
 
 import org.junit.Test;
 import org.orienteer.jnpm.JNPMService;
-import org.orienteer.jnpm.JNPMSettings;
+import org.orienteer.jnpm.TestRegistry;
 import org.orienteer.jnpm.dm.VersionInfo;
 
 public class CDNTest {
 	
 	static {
-		if(!JNPMService.isConfigured())
-			JNPMService.configure(JNPMSettings.builder()
-						.homeDirectory(Paths.get("target", ".jnpm"))
- 						.build());
+		TestRegistry.configure();
 	}
 	
 	@Test

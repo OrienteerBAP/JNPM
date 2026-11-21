@@ -1,11 +1,10 @@
 package org.orienteer.jnpm.cdn;
 
-import java.nio.file.Paths;
-
 import org.apache.wicket.Page;
 import org.apache.wicket.protocol.http.WebApplication;
 import org.orienteer.jnpm.JNPMService;
 import org.orienteer.jnpm.JNPMSettings;
+import org.orienteer.jnpm.TestRegistry;
 
 public class CDNTestApplication extends WebApplication {
 
@@ -17,9 +16,8 @@ public class CDNTestApplication extends WebApplication {
 	@Override
 	protected void init() {
 		super.init();
-		//Keep the JNPM home inside of the build directory: tests should not touch ~/.jnpm
-		JNPMSettings settings = JNPMSettings.builder()
-									.homeDirectory(Paths.get("target", ".jnpm"))
+		//Registry and home directory for tests: no network by default, nothing goes to ~/.jnpm
+		JNPMSettings settings = TestRegistry.settings()
 									.logger(CDNWicketResource.LOGGER)
 									.build();
 		CDNWicketResource.mount(this, "/wicketcdn", settings);

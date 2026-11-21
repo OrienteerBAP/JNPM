@@ -72,6 +72,8 @@
     <okhttp.version>4.9.0</okhttp.version>
     <maven.version>3.6.0</maven.version>
     <jetty.version>9.4.12.v20180830</jetty.version>
+    <!-- false: tests replay recorded registry responses. true (profile live-tests): real registry.npmjs.org -->
+    <jnpm.test.live>false</jnpm.test.live>
   </properties>
 
      <repositories>
@@ -165,6 +167,12 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <groupId>com.squareup.okhttp3</groupId>
+      <artifactId>mockwebserver</artifactId>
+      <version>${okhttp.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>org.mockito</groupId>
       <artifactId>mockito-core</artifactId>
       <version>3.3.3</version>
@@ -200,6 +208,9 @@
           <configuration>
             <forkCount>3</forkCount>
             <reuseForks>true</reuseForks>
+            <systemPropertyVariables>
+              <jnpm.test.live>${jnpm.test.live}</jnpm.test.live>
+            </systemPropertyVariables>
           </configuration>
         </plugin>
         <plugin>
@@ -270,7 +281,8 @@
 			    <releaseProfiles>release</releaseProfiles>
 			    <goals>deploy</goals>
 			    <tagNameFormat>v@{project.version}</tagNameFormat>
-			    <arguments>-Pskip-integration-tests</arguments>
+			    <!-- A release is never built without tests against real NPM registry -->
+			    <arguments>-Plive-tests</arguments>
 			</configuration>
 		</plugin>
       <plugin>
@@ -294,6 +306,13 @@
 
 
 	<profiles>
+	    <profile>
+		<!-- Run tests against real registry.npmjs.org instead of recorded fixtures. Needs network -->
+		<id>live-tests</id>
+		<properties>
+		    <jnpm.test.live>true</jnpm.test.live>
+		</properties>
+	    </profile>
 	    <profile> 
 		<id>release</id>
 		<build>
