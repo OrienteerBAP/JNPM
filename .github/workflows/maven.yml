@@ -4,30 +4,44 @@ on:
   push:
     branches:
       - master
+  pull_request:
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-
+  # Every pull request and every push: offline build, tests replay recorded registry responses
+  verify:
     runs-on: ubuntu-latest
-
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
     - name: Set up JDK 8
-      uses: actions/setup-java@v2
+      uses: actions/setup-java@v4
       with:
         java-version: 8
-        distribution: 'adopt'
+        distribution: temurin
+        cache: maven
+    - name: Verify by Maven
+      run: mvn -B verify
+
+  # Only master: tests against real NPM registry, then deploy of snapshot
+  deploy:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up JDK 8
+      uses: actions/setup-java@v4
+      with:
+        java-version: 8
+        distribution: temurin
+        cache: maven
         server-id: ossrh
         server-username: MAVEN_USERNAME
         server-password: MAVEN_PASSWORD
-    #- name: Cache Maven packages
-    #  uses: actions/cache@v2
-    #  with:
-    #    path: ~/.m2
-    #    key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
-    #    restore-keys: ${{ runner.os }}-m2
-    - name: Build by Maven
-      run: mvn -B -Ddockerfile.skip deploy
+    - name: Deploy by Maven
+      run: mvn -B -Plive-tests deploy
       env:
           MAVEN_USERNAME: ${{ secrets.OSSRH_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.OSSRH_TOKEN }}

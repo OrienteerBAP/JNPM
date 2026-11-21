@@ -1,4 +1,4 @@
-[![Build Status](https://travis-ci.org/OrienteerBAP/JNPM.svg?branch=master)](https://travis-ci.org/OrienteerBAP/JNPM) [![javadoc](https://javadoc.io/badge2/org.orienteer.jnpm/jnpm/javadoc.svg)](https://javadoc.io/doc/org.orienteer.jnpm/jnpm)
+[![Java CI](https://github.com/OrienteerBAP/JNPM/actions/workflows/maven.yml/badge.svg?branch=master)](https://github.com/OrienteerBAP/JNPM/actions/workflows/maven.yml) [![javadoc](https://javadoc.io/badge2/org.orienteer.jnpm/jnpm/javadoc.svg)](https://javadoc.io/doc/org.orienteer.jnpm/jnpm)
 
 # JNPM
 
