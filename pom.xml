@@ -68,8 +68,8 @@
     <maven.compiler.source>1.8</maven.compiler.source>
     <maven.compiler.target>1.8</maven.compiler.target>
     <retrofit2.version>2.9.0</retrofit2.version>
-    <databind.version>2.13.5</databind.version>
-    <okhttp.version>4.9.0</okhttp.version>
+    <databind.version>2.18.10</databind.version>
+    <okhttp.version>4.12.0</okhttp.version>
     <maven.version>3.6.0</maven.version>
     <jetty.version>9.4.12.v20180830</jetty.version>
     <!-- false: tests replay recorded registry responses. true (profile live-tests): real registry.npmjs.org -->
